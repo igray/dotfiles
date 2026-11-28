@@ -6,6 +6,8 @@
 }:
 let
   lan = "192.168.86.0/24";
+  # Clients of the WireGuard server on the OpenWrt router.
+  vpn = "192.168.9.0/24";
 
   composeProject = dir: {
     description = "docker compose project in ${dir}";
@@ -38,6 +40,8 @@ in
       443
     ];
     extraCommands = ''
+      iptables -I nixos-fw 1 -s ${vpn} -p tcp --dport 22 -j nixos-fw-accept
+      iptables -I nixos-fw 1 -s ${vpn} -p udp --dport 60000:61000 -j nixos-fw-accept
       iptables -I nixos-fw 1 -s ${lan} -j nixos-fw-accept
       ip6tables -I nixos-fw 1 -s fe80::/10 -j nixos-fw-accept
       ip6tables -I nixos-fw 1 -s fc00::/7 -j nixos-fw-accept
@@ -113,12 +117,28 @@ in
     ];
   };
 
-  services.openssh.settings = {
-    PasswordAuthentication = false;
-    AllowUsers = [ "igray" ];
+  services.openssh = {
+    openFirewall = false;
+    settings = {
+      PasswordAuthentication = false;
+      AllowUsers = [ "igray" ];
+    };
   };
 
-  programs.mosh.enable = true;
+  services.fail2ban = {
+    enable = true;
+    ignoreIP = [
+      lan
+      vpn
+      "fc00::/7"
+    ];
+    bantime-increment.enable = true;
+  };
+
+  programs.mosh = {
+    enable = true;
+    openFirewall = false;
+  };
 
   environment.systemPackages = with pkgs; [
     _7zz
