@@ -1,8 +1,26 @@
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 let
   dumpDir = "/var/backup/db";
   secrets = config.sops.secrets;
   placeholder = config.sops.placeholder;
+
+  sqliteDbs = {
+    jellyfin = "/var/lib/jellyfin/config/data/jellyfin.db";
+    aiostreams = "/var/lib/aiostreams/db.sqlite";
+    medialists = "/var/lib/medialists/media_lists.db";
+  };
+
+  # Music Assistant holds its databases with locking_mode=EXCLUSIVE, so they can only be read while it is stopped.
+  musicAssistantDbs = {
+    music-assistant = "/var/lib/music-assistant/library.db";
+    music-assistant-auth = "/var/lib/music-assistant/auth.db";
+  };
+
+  dumpSqlite = lib.concatMapAttrsStringSep "" (name: db: ''
+    rm -f ${dumpDir}/${name}.db.tmp
+    sqlite3 -readonly ${db} ".backup ${dumpDir}/${name}.db.tmp"
+    mv ${dumpDir}/${name}.db.tmp ${dumpDir}/${name}.db
+  '');
 
   paths = [
     "/etc/ssh"
@@ -22,7 +40,21 @@ let
     "/media/media/photos/thumbs"
     "/media/media/photos/encoded-video"
     "/home/igray/.cache"
-  ];
+    "/var/lib/jellyfin/cache"
+    "/var/lib/jellyfin/config/metadata"
+    "/var/lib/jellyfin/config/log"
+    "/var/lib/jellyfin/config/data/library.db.old*"
+    "/var/lib/transmission/transmission-home/transmission.log"
+    "/var/lib/aiostreams/anime-database"
+    "/var/lib/aiostreams/id-mappings"
+    "/var/lib/aiostreams/scene-mappings"
+    "/var/lib/aiostreams/seadex"
+  ]
+  ++ lib.concatMap (db: [
+    db
+    "${db}-wal"
+    "${db}-shm"
+  ]) (lib.attrValues (sqliteDbs // musicAssistantDbs));
 
   backup = repository: environmentFile: timer: {
     inherit
@@ -90,7 +122,7 @@ in
 
   systemd.services = {
     backup-db-dump = {
-      description = "Dump the Nextcloud and Immich databases for restic";
+      description = "Dump the Nextcloud, Immich, and container SQLite databases for restic";
       after = [
         "mysql.service"
         "compose-immich.service"
@@ -99,6 +131,7 @@ in
         config.services.mysql.package
         config.virtualisation.docker.package
         pkgs.gzip
+        pkgs.sqlite
       ];
       serviceConfig = {
         Type = "oneshot";
@@ -111,6 +144,10 @@ in
         docker exec immich_postgres pg_dumpall --clean --if-exists --username=postgres \
           | gzip > ${dumpDir}/immich.sql.gz.tmp
         mv ${dumpDir}/immich.sql.gz.tmp ${dumpDir}/immich.sql.gz
+        ${dumpSqlite sqliteDbs}
+        docker stop music-assistant
+        trap 'docker start music-assistant' EXIT
+        ${dumpSqlite musicAssistantDbs}
       '';
     };
 
