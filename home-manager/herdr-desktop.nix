@@ -142,8 +142,10 @@ let
         jq --slurpfile insights ${insightsColumn} '
           .toast = "system-toast"
           | (.. | objects | select(.id == "work-body") | .children) += $insights
+          | (.. | objects | select(.mod? == "agents") | .mod) = "agents-branch"
         ' ${pkgs.herdr-desktop.src}/defaults/layouts/main.json > $out
         jq -e '[.. | objects | select(.id == "insights")] | length == 1' $out > /dev/null
+        jq -e '[.. | objects | select(.mod? == "agents-branch")] | length == 1' $out > /dev/null
       '';
 
   settings = (pkgs.formats.json { }).generate "herdr-app-settings.json" {
