@@ -125,12 +125,16 @@ herdr_space() {
 }
 
 open_tab() {
-  local number="$1" machine="$2" path="$3" space terminal
+  local number="$1" machine="$2" path="$3" space terminal focused
   space=$(herdr_space "$machine")
   [ -n "$space" ] || return 1
+  focused=$(herdr-app status | jq -r '.focused_pane // empty')
   terminal=$(herdr-app do tab.new --space "$space" --name "pr-$number" --folder "$path" \
     --argv '["claude"]' --task "$PROMPT" | jq -r '.terminal // empty')
   [ -n "$terminal" ] || return 1
+  if [ -n "$focused" ]; then
+    herdr-app do pane.focus --pane "$focused" >/dev/null || true
+  fi
   hc label "$terminal" "pr=$number" >/dev/null
 }
 
