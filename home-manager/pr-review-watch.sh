@@ -106,11 +106,32 @@ start_session() {
   fi
 
   read -r machine path < <(choose_worktree "$number" "$branch") || return 1
+  log "#$number: starting session on $machine in $path"
+  open_tab "$number" "$machine" "$path" && return
+
+  log "#$number: no Herdr space for $machine; starting it without a tab"
   local on=()
   [ "$machine" = local ] || on=(--on "$machine")
-  log "#$number: starting session on $machine in $path"
   hc run --bg --no-parent "${on[@]}" --name "pr-$number" --label "pr=$number" \
     --cwd "$path" claude "$PROMPT" >/dev/null
+}
+
+# A tab's pane must live in a space on the terminal's own machine.
+herdr_space() {
+  local machine=null
+  [ "$1" = local ] || machine="\"$1\""
+  herdr-app ls 2>/dev/null |
+    jq -r --argjson m "$machine" '[.spaces[] | select(.machine == $m)] | (map(select(.name == "ats")) + .)[0].id // empty'
+}
+
+open_tab() {
+  local number="$1" machine="$2" path="$3" space terminal
+  space=$(herdr_space "$machine")
+  [ -n "$space" ] || return 1
+  terminal=$(herdr-app do tab.new --space "$space" --name "pr-$number" --folder "$path" \
+    --argv '["claude"]' --task "$PROMPT" | jq -r '.terminal // empty')
+  [ -n "$terminal" ] || return 1
+  hc label "$terminal" "pr=$number" >/dev/null
 }
 
 main() {

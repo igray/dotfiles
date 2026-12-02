@@ -8,6 +8,7 @@ let
       pkgs.gh
       pkgs.git
       pkgs.herdr-core
+      pkgs.herdr-desktop
       pkgs.jq
       config.programs.worktrunk.package
     ];
