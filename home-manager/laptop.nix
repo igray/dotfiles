@@ -14,6 +14,7 @@ in
     ./herdr-desktop.nix
     ./ollama.nix
     ./packages-gui.nix
+    ./pr-review-watch.nix
     ./screen-recording.nix
     ./theme.nix
     ./wallpaper.nix
