@@ -29,12 +29,14 @@ in
   security.acme = {
     acceptTerms = true;
     defaults.email = "igray78756@gmail.com";
+    defaults.keyType = "ec384";
   };
 
   services.nginx = {
     enable = true;
     recommendedProxySettings = true;
     recommendedTlsSettings = true;
+    sslProtocols = "TLSv1.3";
     recommendedGzipSettings = true;
     recommendedOptimisation = true;
 
