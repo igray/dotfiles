@@ -38,6 +38,7 @@ in
             "node_modules"
             ".cache"
             ".config/Slack/**/Cache*"
+            "/home/${vars.username}/Work/cp/cpsecrets"
           ];
           timerConfig = {
             OnCalendar = "12:00";
