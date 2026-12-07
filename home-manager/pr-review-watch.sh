@@ -113,7 +113,7 @@ start_session() {
   local on=()
   [ "$machine" = local ] || on=(--on "$machine")
   hc run --bg --no-parent "${on[@]}" --name "pr-$number" --label "pr=$number" \
-    --cwd "$path" claude "$PROMPT" >/dev/null
+    --cwd "$path" direnv exec "$path" claude "$PROMPT" >/dev/null
 }
 
 # A tab's pane must live in a space on the terminal's own machine.
@@ -125,12 +125,13 @@ herdr_space() {
 }
 
 open_tab() {
-  local number="$1" machine="$2" path="$3" space terminal focused
+  local number="$1" machine="$2" path="$3" space terminal focused argv
   space=$(herdr_space "$machine")
   [ -n "$space" ] || return 1
   focused=$(herdr-app status | jq -r '.focused_pane // empty')
+  argv=$(jq -cn --arg path "$path" '["direnv", "exec", $path, "claude"]')
   terminal=$(herdr-app "do" tab.new --space "$space" --name "pr-$number" --folder "$path" \
-    --argv '["claude"]' --task "$PROMPT" | jq -r '.terminal // empty')
+    --argv "$argv" --task "$PROMPT" | jq -r '.terminal // empty')
   [ -n "$terminal" ] || return 1
   if [ -n "$focused" ]; then
     herdr-app "do" pane.focus --pane "$focused" >/dev/null || true
