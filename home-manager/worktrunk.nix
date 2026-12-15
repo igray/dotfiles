@@ -1,3 +1,4 @@
+{ config, lib, ... }:
 {
   programs.worktrunk = {
     enable = true;
@@ -16,4 +17,10 @@
       projects."github.com/CareerPlug/ats".post-start.assets = "yarn build";
     };
   };
+
+  # The fish wrapper runs whichever wt is first on PATH, and a dev shell's older
+  # version ignores the cd protocol this version's wrapper uses.
+  programs.fish.shellInit = ''
+    set -g WORKTRUNK_BIN ${lib.getExe config.programs.worktrunk.package}
+  '';
 }
