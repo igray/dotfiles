@@ -3,14 +3,15 @@
  * open PRs with their review state. A live version of the `find-review-prs`
  * and `find-reviewed-prs` skills.
  *
- * Rows open the PR in the browser. The row whose head branch is the focused
- * pane's branch is highlighted. Refreshes every three minutes; the header's
- * refresh button fetches at once.
+ * Clicking a PR awaiting review opens a Claude Code tab running `/review-pr`
+ * on it, in the local "ats" space; your own PRs open in the browser. The row
+ * whose head branch is the focused pane's branch is highlighted. Refreshes
+ * every three minutes; the header's refresh button fetches at once.
  */
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar } from "gpui-base";
-import { spaces, panes, focused, exec, theme } from "herdr";
+import { spaces, panes, focused, exec, run, home, theme } from "herdr";
 
 const REPO = "CareerPlug/ats";
 const ME = "igray";
@@ -20,6 +21,8 @@ const SQUAD = { americac: "America", ryanarakawa: "Ryan", "dpowers-careerplug": 
 const STALE_DAYS = 30;
 const REFRESH_MS = 180000;
 const GROUPS = ["Requested from you", "Your squad", "Everyone else"];
+const REVIEW_SPACE = "ats";
+const CHECKOUT = "Work/cp/ats";
 
 const MINE_QUERY = `
 query($q: String!) {
@@ -43,6 +46,18 @@ function focusedBranch() {
   return pane?.branch ?? spaces().find((s) => s.active)?.branch ?? null;
 }
 
+function openReview(pr) {
+  const local = spaces().filter((s) => !s.machine && s.name === REVIEW_SPACE);
+  const space = local.find((s) => s.active) ?? local[0];
+  run("tab.new", {
+    name: `review-${pr.number}`,
+    ...(space ? { space: space.id } : {}),
+    folder: `${home()}/${CHECKOUT}`,
+    argv: ["claude"],
+    task: `/review-pr ${pr.url}`,
+  });
+}
+
 function rollupCi(checks) {
   const states = (checks ?? []).map((c) => c.conclusion || c.state || c.status).filter(Boolean);
   if (states.some((s) => ["FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED"].includes(s))) return "failing";
@@ -64,7 +79,7 @@ function incoming(prs) {
     .filter((pr) => pr.requestsMe || pr.requestsTeam)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     .map((pr) => ({
-      number: pr.number, title: pr.title, url: pr.url, branch: pr.headRefName, ci: rollupCi(pr.statusCheckRollup),
+      number: pr.number, title: pr.title, url: pr.url, branch: pr.headRefName, ci: rollupCi(pr.statusCheckRollup), review: true,
       group: pr.requestsMe ? "Requested from you" : SQUAD[pr.author.login] ? "Your squad" : "Everyone else",
       detail: [
         SQUAD[pr.author.login] || pr.author.name || pr.author.login,
@@ -143,7 +158,7 @@ export default class PrReviews extends View {
     return h_flex().id(`pr-${pr.number}`).flex_none().px(8).py(5).gap(8).items_start().rounded(7).cursor_pointer()
       .when(Boolean(branch) && pr.branch === branch, (e) => e.bg(t.selected))
       .hover((s) => s.bg(t.hover))
-      .on_click(() => exec("xdg-open", [pr.url]).catch(() => null))
+      .on_click(() => (pr.review ? openReview(pr) : exec("xdg-open", [pr.url]).catch(() => null)))
       .child(div().mt(5).w(7).h(7).flex_none().rounded(4).bg(ciColor))
       .child(v_flex().flex_1().min_w(0).gap(1)
         .child(h_flex().gap(6).min_w(0)
