@@ -16,7 +16,6 @@
     git-filter-repo
     gitleaks
     glib
-    herdr-core
     inotify-tools
     jira-cli-go
     jq

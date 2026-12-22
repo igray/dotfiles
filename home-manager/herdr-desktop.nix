@@ -147,19 +147,24 @@ let
         jq -e '[.. | objects | select(.id == "insights")] | length == 1' $out > /dev/null
         jq -e '[.. | objects | select(.mod? == "agents-branch")] | length == 1' $out > /dev/null
       '';
-
-  settings = (pkgs.formats.json { }).generate "herdr-app-settings.json" {
-    sounds.enabled = false;
-    font = terminalFont;
-    font_size = 14.2;
-    theme = {
-      dark = "solarized-dark";
-      light = "solarized-light";
-    };
-  };
 in
 {
-  home.packages = [ pkgs.herdr-desktop ];
+  programs.herdr.desktop = {
+    enable = true;
+    mutableSettings = true;
+    settings = {
+      sounds.enabled = false;
+      zoom = 1.1;
+      font = terminalFont;
+      font_size = 14.2;
+      font_ligatures = false;
+      minimum_contrast = 1.0;
+      theme = {
+        dark = "solarized-dark";
+        light = "solarized-light";
+      };
+    };
+  };
 
   xdg.configFile =
     mods
@@ -168,15 +173,4 @@ in
     // {
       "${appHome}/layouts/home.json".source = layout;
     };
-
-  home.activation.herdrAppSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] (
-    lib.hm.generators.mkImpureConfigMerger {
-      inherit pkgs;
-      format = "json";
-      empty = "{}";
-      jqOperation = "$dynamic * $static";
-      path = "${config.xdg.configHome}/${appHome}/settings.json";
-      staticSettings = settings;
-    }
-  );
 }

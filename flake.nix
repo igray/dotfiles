@@ -34,7 +34,7 @@
     # backends from source.
     nix-amd-ai.url = "github:noamsto/nix-amd-ai";
     claude-code.url = "github:sadjow/claude-code-nix";
-    claude-desktop.url = "github:aaddrick/claude-desktop-debian?ref=v3.3.25%2Bclaude19.9903.1";
+    claude-desktop.url = "github:aaddrick/claude-desktop-debian?ref=v3.3.26%2Bclaude19.39161.7";
   };
 
   outputs =

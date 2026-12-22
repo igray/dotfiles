@@ -2,6 +2,7 @@
 {
   programs.herdr = {
     enable = true;
+    core.enable = true;
     settings = {
       onboarding = false;
       theme = {
