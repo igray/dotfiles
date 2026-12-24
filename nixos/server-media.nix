@@ -25,7 +25,11 @@ lib.mkMerge [
         CertStore = "/etc/ssl/certs/ca-certificates.crt";
       };
     };
-    systemd.services.nzbget.unitConfig.RequiresMountsFor = [ "/media/media" ];
+    systemd.services.nzbget = {
+      unitConfig.RequiresMountsFor = [ "/media/media" ];
+      # nzbget.conf is world-readable and holds the news server password.
+      serviceConfig.StateDirectoryMode = lib.mkForce "0700";
+    };
 
     services.jellyfin = {
       enable = true;
