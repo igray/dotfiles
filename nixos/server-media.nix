@@ -27,6 +27,24 @@ lib.mkMerge [
     };
     systemd.services.nzbget.unitConfig.RequiresMountsFor = [ "/media/media" ];
 
+    services.jellyfin = {
+      enable = true;
+      group = "media";
+      dataDir = "/var/lib/jellyfin/config";
+      cacheDir = "/var/lib/jellyfin/cache";
+    };
+    systemd.services.jellyfin = {
+      unitConfig.RequiresMountsFor = [ "/media/media" ];
+      serviceConfig = {
+        UMask = lib.mkForce "0002";
+        # Jellyfin's database stores absolute paths under /media and /config.
+        BindPaths = [
+          "/media/media:/media"
+          "/var/lib/jellyfin/config:/config"
+        ];
+      };
+    };
+
     services.calibre-web = {
       enable = true;
       listen = {
