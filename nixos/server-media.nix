@@ -17,6 +17,16 @@ lib.mkMerge [
   {
     services.prowlarr.enable = true;
 
+    services.nzbget = {
+      enable = true;
+      group = "media";
+      settings = {
+        MainDir = "/media/media/incoming";
+        CertStore = "/etc/ssl/certs/ca-certificates.crt";
+      };
+    };
+    systemd.services.nzbget.unitConfig.RequiresMountsFor = [ "/media/media" ];
+
     services.calibre-web = {
       enable = true;
       listen = {
