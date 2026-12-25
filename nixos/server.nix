@@ -98,7 +98,6 @@ in
   systemd.services.docker.unitConfig.RequiresMountsFor = [ "/media/media" ];
 
   systemd.services.compose-docker = composeProject "/opt/docker";
-  systemd.services.compose-immich = composeProject "/opt/immich-app";
 
   users.groups.media.gid = 1001;
 

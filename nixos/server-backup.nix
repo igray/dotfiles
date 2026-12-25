@@ -36,6 +36,7 @@ let
     "/var/lib/docker"
     "/var/lib/containerd"
     "/var/lib/mysql"
+    "/var/lib/postgresql"
     "/var/lib/systemd/coredump"
     "/opt/immich-app/postgres"
     "/media/media/photos/thumbs"
@@ -127,13 +128,15 @@ in
       description = "Dump the Nextcloud, Immich, and container SQLite databases for restic";
       after = [
         "mysql.service"
-        "compose-immich.service"
+        "postgresql.target"
       ];
       path = [
         config.services.mysql.package
+        config.services.postgresql.finalPackage
         config.virtualisation.docker.package
         pkgs.gzip
         pkgs.sqlite
+        pkgs.util-linux
       ];
       serviceConfig = {
         Type = "oneshot";
@@ -143,7 +146,7 @@ in
         set -o pipefail
         mariadb-dump --single-transaction nextcloud | gzip > ${dumpDir}/nextcloud.sql.gz.tmp
         mv ${dumpDir}/nextcloud.sql.gz.tmp ${dumpDir}/nextcloud.sql.gz
-        docker exec immich_postgres pg_dumpall --clean --if-exists --username=postgres \
+        runuser -u postgres -- pg_dumpall --clean --if-exists \
           | gzip > ${dumpDir}/immich.sql.gz.tmp
         mv ${dumpDir}/immich.sql.gz.tmp ${dumpDir}/immich.sql.gz
         ${dumpSqlite sqliteDbs}
