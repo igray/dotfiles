@@ -8,6 +8,7 @@ let
     jellyfin = "/var/lib/jellyfin/config/data/jellyfin.db";
     aiostreams = "/var/lib/aiostreams/db.sqlite";
     medialists = "/var/lib/medialists/media_lists.db";
+    navidrome = "/var/lib/navidrome/navidrome.db";
   };
 
   # Music Assistant holds its databases with locking_mode=EXCLUSIVE, so they can only be read while it is stopped.
@@ -44,6 +45,7 @@ let
     "/var/lib/jellyfin/config/metadata"
     "/var/lib/jellyfin/config/log"
     "/var/lib/jellyfin/config/data/library.db.old*"
+    "/var/lib/navidrome/cache"
     "/var/lib/transmission/transmission-home/transmission.log"
     "/var/lib/aiostreams/anime-database"
     "/var/lib/aiostreams/id-mappings"

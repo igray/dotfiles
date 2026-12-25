@@ -49,6 +49,13 @@ lib.mkMerge [
       };
     };
 
+    services.navidrome = {
+      enable = true;
+      group = "media";
+      settings.MusicFolder = "/media/media/music";
+    };
+    systemd.services.navidrome.unitConfig.RequiresMountsFor = [ "/media/media" ];
+
     services.calibre-web = {
       enable = true;
       listen = {

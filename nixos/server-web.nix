@@ -50,6 +50,7 @@ in
       };
       "aiostreams.igster.org" = proxyTo { port = 8090; };
       "medialists.igster.org" = proxyTo { port = 8000; };
+      "music.igster.org" = proxyTo { port = config.services.navidrome.settings.Port; };
       # Immich's recommended limit; phone backups upload whole videos.
       "photos.igster.org" = proxyTo {
         port = 2283;
