@@ -33,8 +33,11 @@
     # so following ours would miss its binary cache and rebuild the ROCm/Vulkan
     # backends from source.
     nix-amd-ai.url = "github:noamsto/nix-amd-ai";
+    # calibre-web 0.6.27 requires sqlalchemy <2.1, which nixos-unstable no longer
+    # ships. Drop this input once calibre-web builds from the main nixpkgs.
+    nixpkgs-calibre-web.url = "github:nixos/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
     claude-code.url = "github:sadjow/claude-code-nix";
-    claude-desktop.url = "github:aaddrick/claude-desktop-debian?ref=v3.3.26%2Bclaude19.39161.7";
+    claude-desktop.url = "github:aaddrick/claude-desktop-debian?ref=v3.3.27%2Bclaude20.3155.1";
   };
 
   outputs =
@@ -72,6 +75,7 @@
           specialArgs = { inherit inputs vars system; };
           modules = [
             cachixSettings
+            { nixpkgs.overlays = import ./overlays/devenv.nix; }
             inputs.sops-nix.nixosModules.sops
           ]
           ++ hwModules

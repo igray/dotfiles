@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ inputs, pkgs, config, lib, ... }:
 let
   # Flat data dirs match the Arch layout, so the old /var/lib/<app> restores in place.
   arr = name: {
@@ -58,6 +58,7 @@ lib.mkMerge [
 
     services.calibre-web = {
       enable = true;
+      package = inputs.nixpkgs-calibre-web.legacyPackages.${pkgs.stdenv.hostPlatform.system}.calibre-web;
       listen = {
         ip = "0.0.0.0";
         port = 8083;
