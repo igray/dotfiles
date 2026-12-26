@@ -57,19 +57,13 @@ in
         maxBodySize = "50000M";
       };
       "video.igster.org" = proxyTo { port = 8096; };
-      ${config.services.nextcloud.hostName} = {
-        forceSSL = true;
-        enableACME = true;
-      };
     };
   };
 
-  # Nextcloud's WebDAV legitimately 404s on users' own dotfiles, so its
-  # remote.php and public.php paths are excluded from the dotfile probe match.
   services.fail2ban.jails.nginx-probe = {
     filter.Definition = {
       failregex = lib.concatStringsSep "\n  " [
-        ''^<HOST> \S+ \S+ \[\] "(?:GET|HEAD|POST) (?!/(?:remote|public)\.php/)[^"]*(?:/\.(?!well-known/)|/wp-|/cgi-bin/|/phpmyadmin|/phpinfo)[^"]*" (?:403|404) ''
+        ''^<HOST> \S+ \S+ \[\] "(?:GET|HEAD|POST) [^"]*(?:/\.(?!well-known/)|/wp-|/cgi-bin/|/phpmyadmin|/phpinfo)[^"]*" (?:403|404) ''
         ''^<HOST> \S+ \S+ \[\] "[^"]*" 444 ''
       ];
       datepattern = ''^[^\[]*\[({DATE})'';
@@ -81,18 +75,5 @@ in
       maxretry = 10;
       findtime = 600;
     };
-  };
-
-  # Nextcloud refuses to skip a major version or to downgrade, so this pin
-  # moves one major at a time and never behind the restored database.
-  services.nextcloud = {
-    enable = true;
-    package = pkgs.nextcloud35;
-    hostName = "cloud.igster.org";
-    https = true;
-    maxUploadSize = "1000M";
-    database.createLocally = true;
-    config.dbtype = "mysql";
-    settings.files_external_allow_create_new_local = true;
   };
 }
