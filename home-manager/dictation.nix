@@ -1,13 +1,22 @@
-{ pkgs, ... }:
+{ inputs, pkgs, ... }:
 let
-  # RADV is the only GPU backend that fits this box: the ONNX engines (parakeet,
-  # moonshine, ...) are CUDA/MIGraphX-oriented and are left out of the build.
-  voxtype = pkgs.voxtype.override { vulkanSupport = true; };
+  voxtypePackages = inputs.voxtype.packages.${pkgs.stdenv.hostPlatform.system};
+  voxtype = voxtypePackages.vulkan;
+
+  parakeetModel = pkgs.fetchurl {
+    url = "https://models.voxtype.io/parakeet/parakeet-ultra-q8_0-a1539be1b849ea7463b88343e5277b373d0c4ea9/parakeet-ultra-Q8_0.gguf";
+    sha256 = "007a59761e9258779f189df396b50d12b83bb5b79e66df4b955c230d2f2a0a59";
+  };
 in
 {
-  home.packages = [ voxtype ];
+  home.packages = [
+    voxtype
+    voxtypePackages.osd-gtk4
+    voxtypePackages.meetings-gtk4
+  ];
 
   xdg.configFile."voxtype/config.toml".text = ''
+    engine = "parakeet"
     state_file = "auto"
 
     [hotkey]
@@ -19,17 +28,23 @@ in
     max_duration_secs = 120
     pause_media = true
 
-    [whisper]
-    mode = "local"
-    model = "small.en"
-    language = "en"
-    translate = false
+    [parakeet]
+    model = "${parakeetModel}"
+    gguf_backend = "vulkan"
     on_demand_loading = false
+
+    [osd]
+    frontend = "gtk4"
 
     [output]
     mode = "type"
     fallback_to_clipboard = true
     type_delay_ms = 0
+
+    [meeting]
+    enabled = true
+    retain_audio = true
+    view = "gtk4"
   '';
 
   systemd.user.services.voxtype = {

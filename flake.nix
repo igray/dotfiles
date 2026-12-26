@@ -36,6 +36,11 @@
     # calibre-web 0.6.27 requires sqlalchemy <2.1, which nixos-unstable no longer
     # ships. Drop this input once calibre-web builds from the main nixpkgs.
     nixpkgs-calibre-web.url = "github:nixos/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
+    # nixpkgs packages voxtype 1.1.1, which predates GGUF Parakeet models.
+    voxtype = {
+      url = "github:peteonrails/voxtype/v1.4.1";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     claude-code.url = "github:sadjow/claude-code-nix";
     claude-desktop.url = "github:aaddrick/claude-desktop-debian?ref=v3.3.27%2Bclaude20.3155.1";
   };
