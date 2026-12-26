@@ -8,7 +8,6 @@ in
     ./alacritty.nix
     ./android.nix
     ./browser.nix
-    ./claude-desktop.nix
     ./dictation.nix
     ./ghostty.nix
     ./herdr-desktop.nix
