@@ -51,7 +51,7 @@ in
     sessionVariables = {
       NIXPKGS_ALLOW_UNFREE = "1";
       SHELL = "${pkgs.fish}/bin/fish";
-      BAT_THEME = "base16";
+      BAT_THEME = "Solarized (dark)";
     };
     sessionPath = [
       "$HOME/.local/bin"
