@@ -33,12 +33,18 @@ in
     gguf_backend = "vulkan"
     on_demand_loading = false
 
+    [vad]
+    enabled = true
+    backend = "energy"
+    threshold = 0.5
+
     [osd]
     frontend = "gtk4"
 
     [output]
     mode = "type"
-    fallback_to_clipboard = true
+    # In 2.0.0, true sends Ctrl+V to the focused window when typing fails (voxtype #1308).
+    fallback_to_clipboard = false
     type_delay_ms = 0
 
     [meeting]

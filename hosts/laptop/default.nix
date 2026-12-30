@@ -17,7 +17,13 @@
   # GUI/VAAPI video-acceleration debug tools (laptop-only; common.nix omits VAAPI).
   environment.systemPackages = with pkgs; [ libva-utils ];
 
-  nix.settings.cores = 6;
+  nix.settings = {
+    cores = 6;
+    substituters = [ "https://voxtype.cachix.org" ];
+    trusted-public-keys = [
+      "voxtype.cachix.org-1:HCgWuyuRjPY4M1bb/gVJn2FLKDxmIfrE0/C4iNbXcMc="
+    ];
+  };
 
   networking = {
     hostName = "laptop";

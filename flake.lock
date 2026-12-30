@@ -420,6 +420,22 @@
         "type": "github"
       }
     },
+    "nixpkgs_8": {
+      "locked": {
+        "lastModified": 1798271609,
+        "narHash": "sha256-RyqXT19cGiIB62mtaHsO+FqelbvC+LbF0q211xQyCxY=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "08188e72276848880a783b2a36619fe3766f3173",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixvim": {
       "inputs": {
         "flake-parts": "flake-parts_3",
@@ -600,21 +616,19 @@
     "voxtype": {
       "inputs": {
         "flake-utils": "flake-utils_2",
-        "nixpkgs": [
-          "nixpkgs"
-        ]
+        "nixpkgs": "nixpkgs_8"
       },
       "locked": {
-        "lastModified": 1798236634,
-        "narHash": "sha256-kT6LTZc/UFYao1e7JVt/nrA9DA3RxBj+qm+WSIW/jEg=",
+        "lastModified": 1798588316,
+        "narHash": "sha256-vcouq6Pn7h8YIc4PUkT3AI8Uj2WoRON2jiHPVuAgb50=",
         "owner": "peteonrails",
         "repo": "voxtype",
-        "rev": "d3665129b45ac73fef2e105f390500054d108dab",
+        "rev": "71f91187f9ead24d223ee446a6c07c8357f6d121",
         "type": "github"
       },
       "original": {
         "owner": "peteonrails",
-        "ref": "v1.4.1",
+        "ref": "v2.0.0",
         "repo": "voxtype",
         "type": "github"
       }
