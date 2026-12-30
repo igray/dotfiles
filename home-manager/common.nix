@@ -13,6 +13,7 @@ in
     ./mpv.nix
     ./nixvim.nix
     ./opencode.nix
+    ./ov.nix
     ./packages.nix
     ./rclone.nix
     ./sh.nix

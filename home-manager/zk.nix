@@ -46,7 +46,7 @@ in
       };
       tool = {
         editor = "nvim";
-        pager = "less -FIRX";
+        pager = "ov -F";
         fzf-preview = "bat -p --color always {-1}";
       };
       filter = {
@@ -150,7 +150,7 @@ in
 
           ## Tool config worth knowing
 
-          - Editor: `nvim` • Pager: `less -FIRX` • fzf preview: `bat`
+          - Editor: `nvim` • Pager: `ov -F` • fzf preview: `bat`
           - IDs: 4-char lowercase alphanum, filename `{{id}}-{{slug title}}.md`
           - Hashtags (`#foo`) and colon-tags (`:foo:`) both parsed
         '';
