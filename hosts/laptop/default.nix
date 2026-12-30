@@ -17,6 +17,8 @@
   # GUI/VAAPI video-acceleration debug tools (laptop-only; common.nix omits VAAPI).
   environment.systemPackages = with pkgs; [ libva-utils ];
 
+  nix.settings.cores = 6;
+
   networking = {
     hostName = "laptop";
     firewall.allowedTCPPorts = [
