@@ -4,14 +4,16 @@
  * and `find-reviewed-prs` skills.
  *
  * Clicking a PR awaiting review opens a Claude Code tab running `/review-pr`
- * on it, in the local "ats" space; your own PRs open in the browser. The row
- * whose head branch is the focused pane's branch is highlighted. Refreshes
- * every three minutes; the header's refresh button fetches at once.
+ * on it, in the local "ats" space; your own PRs open in the browser.
+ * Right-clicking a row opens a menu of actions for it: this same mod as a popup,
+ * given the row as `props().menu`. The row whose head branch is the focused
+ * pane's branch is highlighted. Refreshes every three minutes; the header's
+ * refresh button fetches at once.
  */
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar } from "gpui-base";
-import { spaces, panes, focused, exec, run, home, theme } from "herdr";
+import { spaces, panes, focused, exec, run, home, theme, props, notify, openOverlay, closeOverlay } from "herdr";
 
 const REPO = "CareerPlug/ats";
 const ME = "igray";
@@ -23,6 +25,9 @@ const REFRESH_MS = 180000;
 const GROUPS = ["Requested from you", "Your squad", "Everyone else"];
 const REVIEW_SPACE = "ats";
 const CHECKOUT = "Work/cp/ats";
+const REMOTE = "work-server";
+const MENU_ROW = 31;
+const MENU_PAD = 5;
 
 const MINE_QUERY = `
 query($q: String!) {
@@ -46,15 +51,76 @@ function focusedBranch() {
   return pane?.branch ?? spaces().find((s) => s.active)?.branch ?? null;
 }
 
+function openTab(machine, tab) {
+  const there = spaces().filter((s) => s.machine === machine);
+  const named = there.filter((s) => s.name === REVIEW_SPACE);
+  const space = named.find((s) => s.active) ?? named[0] ?? there.find((s) => s.active) ?? there[0];
+  if (!space) throw new Error(`No Herdr space on ${machine ?? "this computer"}`);
+  run("tab.new", { space: space.id, ...tab });
+}
+
+const checkout = () => `${home()}/${CHECKOUT}`;
+
 function openReview(pr) {
-  const local = spaces().filter((s) => !s.machine && s.name === REVIEW_SPACE);
-  const space = local.find((s) => s.active) ?? local[0];
-  run("tab.new", {
-    name: `review-${pr.number}`,
-    ...(space ? { space: space.id } : {}),
-    folder: `${home()}/${CHECKOUT}`,
-    argv: ["claude"],
-    task: `/review-pr ${pr.url}`,
+  openTab(null, { name: `review-${pr.number}`, folder: checkout(), argv: ["claude"], task: `/review-pr ${pr.url}` });
+}
+
+function openClaude(pr) {
+  openTab(null, {
+    name: `pr-${pr.number}`, folder: checkout(), argv: ["claude"],
+    task: `Read my PR ${pr.url} for context, then wait for my instructions.`,
+  });
+}
+
+async function git(on, cwd, args) {
+  const r = await exec("git", args, { cwd, on, timeout: 20000 });
+  if (r.code !== 0) throw new Error(r.stderr.trim() || `git exited ${r.code}`);
+  return r.stdout;
+}
+
+async function worktreeOn(machine, branch) {
+  const entries = (await git(machine, checkout(), ["worktree", "list", "--porcelain"])).split("\n\n");
+  const entry = entries.find((e) => e.split("\n").includes(`branch refs/heads/${branch}`));
+  if (!entry) return null;
+  const path = entry.split("\n")[0].slice("worktree ".length);
+  return { machine, path, time: Number(await git(machine, path, ["log", "-1", "--format=%ct"])) };
+}
+
+// Same choice as pr-review-watch.sh: the worktree with the newer commit wins, local on a tie.
+async function findWorktree(branch) {
+  const [here, there] = await Promise.all([worktreeOn(null, branch), worktreeOn(REMOTE, branch)]);
+  if (here && there) return there.time > here.time ? there : here;
+  return here ?? there ?? { machine: null, path: checkout() };
+}
+
+async function deploy(pr) {
+  const { machine, path } = await findWorktree(pr.branch);
+  openTab(machine, {
+    name: `deploy-${pr.number}`, folder: path,
+    argv: ["direnv", "exec", path, "ats-deploy", String(pr.number)],
+  });
+}
+
+function menuItems(pr) {
+  const browser = { label: "Open in browser", action: (cx) => cx.open_url(pr.url) };
+  const copy = [
+    { label: "Copy URL", action: (cx) => cx.write_to_clipboard(pr.url) },
+    { label: "Copy branch name", action: (cx) => cx.write_to_clipboard(pr.branch) },
+  ];
+  return pr.review
+    ? [{ label: "Review with Claude", action: () => openReview(pr) }, browser, ...copy]
+    : [
+        browser,
+        { label: "Deploy", busy: "Finding worktree…", action: () => deploy(pr) },
+        { label: "Open Claude tab", action: () => openClaude(pr) },
+        ...copy,
+      ];
+}
+
+function openMenu(pr) {
+  openOverlay({
+    mod: "pr-reviews", kind: "popup", width: 210,
+    height: menuItems(pr).length * MENU_ROW + 2 * MENU_PAD + 2, props: { menu: pr },
   });
 }
 
@@ -118,6 +184,12 @@ function mine(nodes) {
 
 export default class PrReviews extends View {
   init(_props, cx) {
+    if (props()?.menu) {
+      this.at = 0;
+      this.handle = cx.focus_handle();
+      this.handle.focus();
+      return;
+    }
     this.groups = [];
     this.mine = [];
     this.refresh(cx);
@@ -152,6 +224,41 @@ export default class PrReviews extends View {
     });
   }
 
+  // The popup stays open until the action settles, so `busy` text shows meanwhile.
+  choose(item, cx) {
+    if (this.busy) return;
+    this.busy = item;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      try {
+        await item.action(cx);
+      } catch (e) {
+        notify({ title: `${item.label} failed: #${props().menu.number}`, body: String(e.message ?? e), level: "error" });
+      } finally {
+        closeOverlay(props().overlay);
+      }
+    });
+  }
+
+  renderMenu(t) {
+    const items = menuItems(props().menu);
+    return v_flex().id("pr-reviews-menu").track_focus(this.handle).w_full().min_h(0).p(MENU_PAD)
+      .bg(t.popover).text_color(t.foreground).text_size(12.8)
+      .on_key_down((e, cx) => {
+        if (e.key === "down") this.at = (this.at + 1) % items.length;
+        else if (e.key === "up") this.at = (this.at + items.length - 1) % items.length;
+        else if (e.key === "enter") this.choose(items[this.at], cx);
+        else if (e.key === "escape") closeOverlay(props().overlay);
+        else return;
+        cx.notify();
+      })
+      .children(items.map((item, i) => h_flex().id(`pr-action-${i}`).h(MENU_ROW).flex_none().px(8).rounded(7).items_center().cursor_pointer()
+        .when(i === this.at, (e) => e.bg(t.selected))
+        .hover((s) => s.bg(t.hover))
+        .on_click((_e, cx) => this.choose(item, cx))
+        .child(this.busy?.label === item.label && item.busy ? item.busy : item.label)));
+  }
+
   row(pr, t, branch) {
     const ciColor = { green: t.ansi2, pending: t.blocked, failing: t.ansi1, none: t.dim }[pr.ci];
     const stateColor = pr.state === "changes requested" ? t.ansi1 : pr.state === "approved" ? t.ansi2 : t.dim;
@@ -159,6 +266,7 @@ export default class PrReviews extends View {
       .when(Boolean(branch) && pr.branch === branch, (e) => e.bg(t.selected))
       .hover((s) => s.bg(t.hover))
       .on_click(() => (pr.review ? openReview(pr) : exec("xdg-open", [pr.url]).catch(() => null)))
+      .on_mouse_down("right", () => openMenu(pr))
       .child(div().mt(5).w(7).h(7).flex_none().rounded(4).bg(ciColor))
       .child(v_flex().flex_1().min_w(0).gap(1)
         .child(h_flex().gap(6).min_w(0)
@@ -177,7 +285,9 @@ export default class PrReviews extends View {
   }
 
   render(_cx) {
-    const t = theme(), branch = focusedBranch();
+    const t = theme();
+    if (props()?.menu) return this.renderMenu(t);
+    const branch = focusedBranch();
     const stamp = this.fetchedAt ? this.fetchedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
     return v_flex().id("pr-reviews").size_full().min_h(0).bg(t.background).text_color(t.foreground).text_size(13)
       .child(h_flex().h(36).flex_none().px(12).gap(8).items_center().border_b(1).border_color(t.border)
