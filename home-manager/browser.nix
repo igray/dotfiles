@@ -39,6 +39,9 @@ in
       "text/xml" = firefoxDesktop;
       "application/xhtml+xml" = firefoxDesktop;
       "application/xml" = firefoxDesktop;
+      "application/pdf" = firefoxDesktop;
+      "application/xhtml_xml" = firefoxDesktop;
+      "image/webp" = "com.system76.CosmicViewer.desktop";
       "x-scheme-handler/http" = firefoxDesktop;
       "x-scheme-handler/https" = firefoxDesktop;
       "x-scheme-handler/ftp" = firefoxDesktop;
