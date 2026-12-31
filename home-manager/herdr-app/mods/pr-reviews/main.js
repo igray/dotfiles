@@ -34,7 +34,7 @@ query($q: String!) {
   search(query: $q, type: ISSUE, first: 100) {
     nodes {
       ... on PullRequest {
-        number title url isDraft baseRefName headRefName reviewDecision
+        number title url createdAt isDraft baseRefName headRefName reviewDecision
         latestReviews(first: 30) { nodes { state submittedAt author { __typename login } } }
         reviews(last: 100) { nodes { body submittedAt author { __typename login } } }
         comments(last: 100) { nodes { createdAt author { login } } }
@@ -170,7 +170,8 @@ function mine(nodes) {
     return {
       number: pr.number, title: pr.title, url: pr.url, branch: pr.headRefName,
       ci: STATE_CI[pr.commits.nodes[0]?.commit.statusCheckRollup?.state] ?? "none",
-      priority: changes ? 0 : open ? 1 : pr.reviewDecision === "APPROVED" ? 3 : 2,
+      createdAt: pr.createdAt,
+      priority: { "changes requested": 0, approved: 1 }[state] ?? 2,
       state, open,
       detail: [
         state,
@@ -179,7 +180,7 @@ function mine(nodes) {
         pr.baseRefName !== "main" ? `on ${pr.baseRefName}` : null,
       ].filter(Boolean).join(" · "),
     };
-  }).sort((a, b) => a.priority - b.priority || a.number - b.number);
+  }).sort((a, b) => a.priority - b.priority || a.createdAt.localeCompare(b.createdAt));
 }
 
 export default class PrReviews extends View {
