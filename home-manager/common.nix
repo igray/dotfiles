@@ -16,6 +16,7 @@ in
     ./ov.nix
     ./packages.nix
     ./rclone.nix
+    ./secrets.nix
     ./sh.nix
     ./sops.nix
     ./starship.nix
