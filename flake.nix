@@ -37,7 +37,7 @@
     # Following our nixpkgs would miss voxtype.cachix.org and compile it locally.
     voxtype.url = "github:peteonrails/voxtype/v2.0.0";
     claude-code.url = "github:sadjow/claude-code-nix";
-    claude-desktop.url = "github:aaddrick/claude-desktop-debian?ref=v3.3.27%2Bclaude20.3155.1";
+    claude-desktop.url = "github:aaddrick/claude-desktop-debian?ref=v3.3.27%2Bclaude20.10192.1";
   };
 
   outputs =
